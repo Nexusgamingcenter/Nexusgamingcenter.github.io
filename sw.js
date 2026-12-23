@@ -1,5 +1,5 @@
-const CACHE = 'minecraft-pwa-v1';
-const FILES = ['./', './index.html', './manifest.json', './minecraft.html'];
+const CACHE = 'gamehub-offline-v2';
+const FILES = ['./', './index.html', './manifest.json'];
 
 self.addEventListener('install', (e) => {
   e.waitUntil(caches.open(CACHE).then((c) => c.addAll(FILES)));
