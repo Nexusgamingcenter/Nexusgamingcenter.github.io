@@ -1,0 +1,237 @@
+<!DOCTYPE html>
+<html lang="pt">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#0f172a" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="GameHub" />
+  <link rel="manifest" href="./manifest.json" />
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' rx='20' fill='%232563eb'/%3E%3Ctext x='50' y='65' font-size='50' text-anchor='middle' fill='white'%3E%F0%9F%8E%AE%3C/text%3E%3C/svg%3E" />
+  <title>GameHub PWA</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+    body { font-family: system-ui, -apple-system, sans-serif; background: #0f172a; color: #f8fafc; min-height: 100vh; }
+    #home { max-width: 900px; margin: auto; padding: 24px 16px; }
+    header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; }
+    .hint { font-size: .85rem; color: #94a3b8; }
+    .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 14px; }
+    .card {
+      background: #1e293b; border: 2px solid #334155; border-radius: 12px; padding: 20px;
+      text-align: center; cursor: pointer; position: relative; min-height: 120px;
+      display: flex; flex-direction: column; justify-content: center;
+    }
+    .card:hover, .card.focus { border-color: #38bdf8; background: #273549; }
+    .card p { font-size: .8rem; color: #94a3b8; margin-top: 4px; }
+    .add { border-style: dashed; }
+    .add b { font-size: 2rem; color: #38bdf8; }
+    .del {
+      position: absolute; top: 6px; right: 6px; width: 22px; height: 22px;
+      border: none; border-radius: 6px; background: #ef4444; color: #fff; cursor: pointer;
+    }
+    button.btn { padding: 8px 14px; border: none; border-radius: 8px; background: #2563eb; color: #fff; font-weight: 600; cursor: pointer; }
+    #installBtn { display: none; }
+    #modal { display: none; position: fixed; inset: 0; background: #000b; align-items: center; justify-content: center; padding: 16px; z-index: 50; }
+    #modal.open { display: flex; }
+    .box { background: #1e293b; padding: 20px; border-radius: 12px; width: 100%; max-width: 360px; display: grid; gap: 12px; }
+    .box input { width: 100%; padding: 8px; border-radius: 6px; border: 1px solid #475569; background: #0f172a; color: #fff; }
+    .row { display: flex; gap: 8px; justify-content: flex-end; }
+    #player { display: none; position: fixed; inset: 0; background: #000; flex-direction: column; z-index: 100; }
+    #player.open { display: flex; }
+    .bar { height: 42px; background: #0f172a; display: flex; align-items: center; justify-content: space-between; padding: 0 10px; gap: 8px; }
+    .bar button { background: #334155; color: #fff; border: none; border-radius: 6px; padding: 5px 10px; cursor: pointer; }
+    iframe { flex: 1; width: 100%; border: none; background: #000; }
+    #touch { display: none; position: fixed; inset: 42px 0 0 0; pointer-events: none; z-index: 110; }
+    #touch.on { display: block; }
+    .dpad { position: absolute; bottom: 20px; left: 20px; display: grid; grid-template-columns: repeat(3, 52px); grid-template-rows: repeat(3, 52px); gap: 6px; pointer-events: auto; }
+    .act { position: absolute; bottom: 30px; right: 20px; pointer-events: auto; }
+    .t {
+      background: #0f172a99; border: 2px solid #ffffff66; color: #fff; border-radius: 10px;
+      font-weight: 700; display: flex; align-items: center; justify-content: center; touch-action: none; user-select: none;
+    }
+    .t.active { background: #38bdf8aa; }
+    .act .t { width: 64px; height: 64px; border-radius: 50%; }
+  </style>
+</head>
+<body>
+  <div id="home">
+    <header>
+      <div>
+        <h2>Meus Jogos</h2>
+        <p class="hint">Touch, rato ou WASD + Enter</p>
+      </div>
+      <button class="btn" id="installBtn">Instalar PWA</button>
+    </header>
+    <div class="grid" id="grid"></div>
+  </div>
+
+  <div id="modal">
+    <div class="box">
+      <h3>Adicionar HTML</h3>
+      <input id="gName" placeholder="Nome do jogo" />
+      <input id="gFile" type="file" accept=".html,.htm" />
+      <div class="row">
+        <button class="btn" style="background:#334155" id="cancel">Cancelar</button>
+        <button class="btn" id="save">Guardar</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="player">
+    <div class="bar">
+      <button id="back">← Voltar</button>
+      <span id="pTitle"></span>
+      <div>
+        <button id="tToggle">Touch: OFF</button>
+        <button id="fs">Tela cheia</button>
+      </div>
+    </div>
+    <iframe id="frame" allow="fullscreen; autoplay; gamepad; pointer-lock"
+      sandbox="allow-scripts allow-same-origin allow-pointer-lock allow-forms allow-popups"></iframe>
+  </div>
+
+  <div id="touch">
+    <div class="dpad">
+      <div></div><button class="t" data-k="w" data-c="KeyW">W</button><div></div>
+      <button class="t" data-k="a" data-c="KeyA">A</button><div></div><button class="t" data-k="d" data-c="KeyD">D</button>
+      <div></div><button class="t" data-k="s" data-c="KeyS">S</button><div></div>
+    </div>
+    <div class="act"><button class="t" data-k=" " data-c="Space">PULO</button></div>
+  </div>
+
+  <script>
+    if ('serviceWorker' in navigator) navigator.serviceWorker.register('./sw.js');
+
+    let promptEvt;
+    const installBtn = document.getElementById('installBtn');
+    addEventListener('beforeinstallprompt', (e) => {
+      e.preventDefault(); promptEvt = e; installBtn.style.display = 'block';
+    });
+    installBtn.onclick = async () => {
+      if (!promptEvt) return;
+      promptEvt.prompt(); await promptEvt.userChoice; promptEvt = null; installBtn.style.display = 'none';
+    };
+
+    const defaults = [
+      { id: 'subway', name: 'Subway Surfers', url: './subway.html', b: 1 },
+      { id: 'eagler', name: 'EaglercraftX 1.8', url: './eaglercraft.html', b: 1 }
+    ];
+
+    const dbP = new Promise((res, rej) => {
+      const r = indexedDB.open('GameHubDB', 1);
+      r.onupgradeneeded = () => r.result.createObjectStore('games', { keyPath: 'id' });
+      r.onsuccess = () => res(r.result);
+      r.onerror = () => rej(r.error);
+    });
+    const dbOp = (mode, fn) => dbP.then((db) => new Promise((res) => {
+      const tx = db.transaction('games', mode);
+      const r = fn(tx.objectStore('games'));
+      tx.oncomplete = () => res(r && r.result);
+    }));
+
+    const grid = document.getElementById('grid');
+    const player = document.getElementById('player');
+    const frame = document.getElementById('frame');
+    const touch = document.getElementById('touch');
+    const tToggle = document.getElementById('tToggle');
+    let blobUrl = null, idx = 0;
+
+    async function render() {
+      const saved = (await dbOp('readonly', (s) => s.getAll())) || [];
+      grid.innerHTML = '';
+      [...defaults, ...saved].forEach((g) => {
+        const el = document.createElement('div');
+        el.className = 'card';
+        el.innerHTML = `<h3>${g.name}</h3><p>${g.b ? 'Local' : 'Adicionado'}</p>`;
+        el.onclick = () => openGame(g);
+        if (!g.b) {
+          const d = document.createElement('button');
+          d.className = 'del'; d.textContent = '×';
+          d.onclick = async (e) => { e.stopPropagation(); await dbOp('readwrite', (s) => s.delete(g.id)); render(); };
+          el.appendChild(d);
+        }
+        grid.appendChild(el);
+      });
+      const add = document.createElement('div');
+      add.className = 'card add';
+      add.innerHTML = '<b>+</b><h3>Adicionar</h3>';
+      add.onclick = () => document.getElementById('modal').classList.add('open');
+      grid.appendChild(add);
+      setFocus(0);
+    }
+
+    function setFocus(n) {
+      const cs = [...grid.children];
+      if (!cs.length) return;
+      idx = (n + cs.length) % cs.length;
+      cs.forEach((c, i) => c.classList.toggle('focus', i === idx));
+    }
+
+    addEventListener('keydown', (e) => {
+      if (player.classList.contains('open') || document.getElementById('modal').classList.contains('open')) return;
+      const k = e.key.toLowerCase();
+      if (k === 'd' || k === 'arrowright') setFocus(idx + 1);
+      else if (k === 'a' || k === 'arrowleft') setFocus(idx - 1);
+      else if (k === 's' || k === 'arrowdown') setFocus(idx + 2);
+      else if (k === 'w' || k === 'arrowup') setFocus(idx - 2);
+      else if (k === 'enter') grid.children[idx]?.click();
+    });
+
+    function openGame(g) {
+      if (blobUrl) { URL.revokeObjectURL(blobUrl); blobUrl = null; }
+      document.getElementById('pTitle').textContent = g.name;
+      frame.src = g.html ? (blobUrl = URL.createObjectURL(new Blob([g.html], { type: 'text/html' }))) : g.url;
+      player.classList.add('open');
+      setTimeout(() => frame.focus(), 100);
+    }
+
+    document.getElementById('back').onclick = () => {
+      player.classList.remove('open');
+      frame.src = 'about:blank';
+      if (blobUrl) { URL.revokeObjectURL(blobUrl); blobUrl = null; }
+      touch.classList.remove('on');
+      tToggle.textContent = 'Touch: OFF';
+    };
+    tToggle.onclick = () => {
+      tToggle.textContent = touch.classList.toggle('on') ? 'Touch: ON' : 'Touch: OFF';
+      frame.focus();
+    };
+    document.getElementById('fs').onclick = () => player.requestFullscreen?.();
+
+    const sendKey = (type, key, code) => {
+      const ev = new KeyboardEvent(type, { key, code, bubbles: true });
+      try { frame.contentWindow.document.dispatchEvent(ev); frame.contentWindow.dispatchEvent(ev); } catch {}
+    };
+    document.querySelectorAll('.t').forEach((b) => {
+      const down = (e) => { e.preventDefault(); b.classList.add('active'); sendKey('keydown', b.dataset.k, b.dataset.c); };
+      const up = (e) => { e.preventDefault(); b.classList.remove('active'); sendKey('keyup', b.dataset.k, b.dataset.c); };
+      b.addEventListener('touchstart', down, { passive: false });
+      b.addEventListener('touchend', up, { passive: false });
+      b.addEventListener('mousedown', down);
+      b.addEventListener('mouseup', up);
+    });
+
+    document.getElementById('cancel').onclick = () => document.getElementById('modal').classList.remove('open');
+    document.getElementById('save').onclick = () => {
+      const f = document.getElementById('gFile').files[0];
+      if (!f) return alert('Escolha um ficheiro .html');
+      const r = new FileReader();
+      r.onload = async () => {
+        await dbOp('readwrite', (s) => s.put({
+          id: 'c-' + Date.now(),
+          name: document.getElementById('gName').value.trim() || f.name.replace(/\.html?$/i, ''),
+          html: r.result
+        }));
+        document.getElementById('gFile').value = '';
+        document.getElementById('gName').value = '';
+        document.getElementById('modal').classList.remove('open');
+        render();
+      };
+      r.readAsText(f);
+    };
+
+    render();
+  </script>
+</body>
+</html>
