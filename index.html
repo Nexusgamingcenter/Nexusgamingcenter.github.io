@@ -14,9 +14,9 @@
     * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
     body { font-family: system-ui, -apple-system, sans-serif; background: #0f172a; color: #f8fafc; min-height: 100vh; }
     #home { max-width: 900px; margin: auto; padding: 24px 16px; }
-    header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; }
+    header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; gap: 10px; }
     .hint { font-size: .85rem; color: #94a3b8; }
-    .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 14px; }
+    .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: 14px; }
     .card {
       background: #1e293b; border: 2px solid #334155; border-radius: 12px; padding: 20px;
       text-align: center; cursor: pointer; position: relative; min-height: 120px;
@@ -24,25 +24,24 @@
     }
     .card:hover, .card.focus { border-color: #38bdf8; background: #273549; }
     .card p { font-size: .8rem; color: #94a3b8; margin-top: 4px; }
-    .add { border-style: dashed; }
-    .add b { font-size: 2rem; color: #38bdf8; }
+    .add { border-style: dashed; border-color: #38bdf8; }
+    .add b { font-size: 2rem; color: #38bdf8; line-height: 1; margin-bottom: 4px; }
     .del {
-      position: absolute; top: 6px; right: 6px; width: 22px; height: 22px;
-      border: none; border-radius: 6px; background: #ef4444; color: #fff; cursor: pointer;
+      position: absolute; top: 6px; right: 6px; width: 26px; height: 26px;
+      border: none; border-radius: 6px; background: #ef4444; color: #fff; font-weight: bold; cursor: pointer;
     }
-    button.btn { padding: 8px 14px; border: none; border-radius: 8px; background: #2563eb; color: #fff; font-weight: 600; cursor: pointer; }
-    #installBtn { display: none; }
+    button.btn { padding: 10px 14px; border: none; border-radius: 8px; background: #2563eb; color: #fff; font-weight: 600; cursor: pointer; font-size: .9rem; }
     #modal { display: none; position: fixed; inset: 0; background: #000b; align-items: center; justify-content: center; padding: 16px; z-index: 50; }
     #modal.open { display: flex; }
     .box { background: #1e293b; padding: 20px; border-radius: 12px; width: 100%; max-width: 360px; display: grid; gap: 12px; }
-    .box input { width: 100%; padding: 8px; border-radius: 6px; border: 1px solid #475569; background: #0f172a; color: #fff; }
+    .box input { width: 100%; padding: 10px; border-radius: 6px; border: 1px solid #475569; background: #0f172a; color: #fff; font-size: 1rem; }
     .row { display: flex; gap: 8px; justify-content: flex-end; }
     #player { display: none; position: fixed; inset: 0; background: #000; flex-direction: column; z-index: 100; }
     #player.open { display: flex; }
-    .bar { height: 42px; background: #0f172a; display: flex; align-items: center; justify-content: space-between; padding: 0 10px; gap: 8px; }
-    .bar button { background: #334155; color: #fff; border: none; border-radius: 6px; padding: 5px 10px; cursor: pointer; }
+    .bar { height: 46px; background: #0f172a; display: flex; align-items: center; justify-content: space-between; padding: 0 10px; gap: 8px; }
+    .bar button { background: #334155; color: #fff; border: none; border-radius: 6px; padding: 6px 12px; cursor: pointer; }
     iframe { flex: 1; width: 100%; border: none; background: #000; }
-    #touch { display: none; position: fixed; inset: 42px 0 0 0; pointer-events: none; z-index: 110; }
+    #touch { display: none; position: fixed; inset: 46px 0 0 0; pointer-events: none; z-index: 110; }
     #touch.on { display: block; }
     .dpad { position: absolute; bottom: 20px; left: 20px; display: grid; grid-template-columns: repeat(3, 52px); grid-template-rows: repeat(3, 52px); gap: 6px; pointer-events: auto; }
     .act { position: absolute; bottom: 30px; right: 20px; pointer-events: auto; }
@@ -61,15 +60,21 @@
         <h2>Meus Jogos</h2>
         <p class="hint">Touch, rato ou WASD + Enter</p>
       </div>
-      <button class="btn" id="installBtn">Instalar PWA</button>
+      <button class="btn" id="topAddBtn">+ Adicionar Jogo</button>
     </header>
-    <div class="grid" id="grid"></div>
+    <div class="grid" id="grid">
+      <div class="card add" id="addCard">
+        <b>+</b>
+        <h3>Adicionar</h3>
+        <p>Carregar ficheiro .html</p>
+      </div>
+    </div>
   </div>
 
   <div id="modal">
     <div class="box">
-      <h3>Adicionar HTML</h3>
-      <input id="gName" placeholder="Nome do jogo" />
+      <h3>Adicionar Jogo (.html)</h3>
+      <input id="gName" placeholder="Nome do jogo (opcional)" />
       <input id="gFile" type="file" accept=".html,.htm" />
       <div class="row">
         <button class="btn" style="background:#334155" id="cancel">Cancelar</button>
@@ -101,32 +106,11 @@
   </div>
 
   <script>
-    if ('serviceWorker' in navigator) navigator.serviceWorker.register('./sw.js');
+    if ('serviceWorker' in navigator) {
+      navigator.serviceWorker.register('./sw.js').catch(() => {});
+    }
 
-    let promptEvt;
-    const installBtn = document.getElementById('installBtn');
-    addEventListener('beforeinstallprompt', (e) => {
-      e.preventDefault(); promptEvt = e; installBtn.style.display = 'block';
-    });
-    installBtn.onclick = async () => {
-      if (!promptEvt) return;
-      promptEvt.prompt(); await promptEvt.userChoice; promptEvt = null; installBtn.style.display = 'none';
-    };
-
-    const defaults = [];
-
-    const dbP = new Promise((res, rej) => {
-      const r = indexedDB.open('GameHubDB', 1);
-      r.onupgradeneeded = () => r.result.createObjectStore('games', { keyPath: 'id' });
-      r.onsuccess = () => res(r.result);
-      r.onerror = () => rej(r.error);
-    });
-    const dbOp = (mode, fn) => dbP.then((db) => new Promise((res) => {
-      const tx = db.transaction('games', mode);
-      const r = fn(tx.objectStore('games'));
-      tx.oncomplete = () => res(r && r.result);
-    }));
-
+    const modal = document.getElementById('modal');
     const grid = document.getElementById('grid');
     const player = document.getElementById('player');
     const frame = document.getElementById('frame');
@@ -134,26 +118,58 @@
     const tToggle = document.getElementById('tToggle');
     let blobUrl = null, idx = 0;
 
+    const openModal = () => modal.classList.add('open');
+    document.getElementById('topAddBtn').onclick = openModal;
+    document.getElementById('addCard').onclick = openModal;
+    document.getElementById('cancel').onclick = () => modal.classList.remove('open');
+
+    const dbP = new Promise((res, rej) => {
+      try {
+        const r = indexedDB.open('GameHubDB', 1);
+        r.onupgradeneeded = () => r.result.createObjectStore('games', { keyPath: 'id' });
+        r.onsuccess = () => res(r.result);
+        r.onerror = () => rej(r.error);
+      } catch (e) { rej(e); }
+    });
+
+    const dbOp = (mode, fn) => dbP.then((db) => new Promise((res, rej) => {
+      const tx = db.transaction('games', mode);
+      const r = fn(tx.objectStore('games'));
+      tx.oncomplete = () => res(r && r.result);
+      tx.onerror = () => rej(tx.error);
+    }));
+
     async function render() {
-      const saved = (await dbOp('readonly', (s) => s.getAll())) || [];
+      let saved = [];
+      try {
+        saved = (await dbOp('readonly', (s) => s.getAll())) || [];
+      } catch (e) {
+        saved = [];
+      }
+
       grid.innerHTML = '';
-      [...defaults, ...saved].forEach((g) => {
+      saved.forEach((g) => {
         const el = document.createElement('div');
         el.className = 'card';
-        el.innerHTML = `<h3>${g.name}</h3><p>${g.b ? 'Local' : 'Adicionado'}</p>`;
+        el.innerHTML = `<h3>${g.name}</h3><p>Guardado no aparelho</p>`;
         el.onclick = () => openGame(g);
-        if (!g.b) {
-          const d = document.createElement('button');
-          d.className = 'del'; d.textContent = '×';
-          d.onclick = async (e) => { e.stopPropagation(); await dbOp('readwrite', (s) => s.delete(g.id)); render(); };
-          el.appendChild(d);
-        }
+
+        const d = document.createElement('button');
+        d.className = 'del';
+        d.textContent = '×';
+        d.onclick = async (e) => {
+          e.stopPropagation();
+          await dbOp('readwrite', (s) => s.delete(g.id));
+          render();
+        };
+        el.appendChild(d);
         grid.appendChild(el);
       });
+
       const add = document.createElement('div');
       add.className = 'card add';
-      add.innerHTML = '<b>+</b><h3>Adicionar</h3>';
-      add.onclick = () => document.getElementById('modal').classList.add('open');
+      add.innerHTML = '<b>+</b><h3>Adicionar</h3><p>Carregar ficheiro .html</p>';
+      add.onclick = openModal;
       grid.appendChild(add);
       setFocus(0);
     }
@@ -166,6 +182,54 @@
     }
 
     addEventListener('keydown', (e) => {
-      if (player.classList.contains('open') || document.getElementById('modal').classList.contains('open')) return;
+      if (player.classList.contains('open') || modal.classList.contains('open')) return;
       const k = e.key.toLowerCase();
-      if (k === '
+      if (k === 'd' || k === 'arrowright') setFocus(idx + 1);
+      else if (k === 'a' || k === 'arrowleft') setFocus(idx - 1);
+      else if (k === 's' || k === 'arrowdown') setFocus(idx + 2);
+      else if (k === 'w' || k === 'arrowup') setFocus(idx - 2);
+      else if (k === 'enter') grid.children[idx]?.click();
+    });
+
+    function openGame(g) {
+      if (blobUrl) { URL.revokeObjectURL(blobUrl); blobUrl = null; }
+      document.getElementById('pTitle').textContent = g.name;
+      frame.src = g.html ? (blobUrl = URL.createObjectURL(new Blob([g.html], { type: 'text/html' }))) : g.url;
+      player.classList.add('open');
+      setTimeout(() => frame.focus(), 100);
+    }
+
+    document.getElementById('back').onclick = () => {
+      player.classList.remove('open');
+      frame.src = 'about:blank';
+      if (blobUrl) { URL.revokeObjectURL(blobUrl); blobUrl = null; }
+      touch.classList.remove('on');
+      tToggle.textContent = 'Touch: OFF';
+    };
+    tToggle.onclick = () => {
+      tToggle.textContent = touch.classList.toggle('on') ? 'Touch: ON' : 'Touch: OFF';
+      frame.focus();
+    };
+    document.getElementById('fs').onclick = () => player.requestFullscreen?.();
+
+    const sendKey = (type, key, code) => {
+      const ev = new KeyboardEvent(type, { key, code, bubbles: true });
+      try { frame.contentWindow.document.dispatchEvent(ev); frame.contentWindow.dispatchEvent(ev); } catch {}
+    };
+    document.querySelectorAll('.t').forEach((b) => {
+      const down = (e) => { e.preventDefault(); b.classList.add('active'); sendKey('keydown', b.dataset.k, b.dataset.c); };
+      const up = (e) => { e.preventDefault(); b.classList.remove('active'); sendKey('keyup', b.dataset.k, b.dataset.c); };
+      b.addEventListener('touchstart', down, { passive: false });
+      b.addEventListener('touchend', up, { passive: false });
+      b.addEventListener('mousedown', down);
+      b.addEventListener('mouseup', up);
+    });
+
+    document.getElementById('save').onclick = () => {
+      const f = document.getElementById('gFile').files[0];
+      if (!f) return alert('Escolha um ficheiro .html');
+      const r = new FileReader();
+      r.onload = async () => {
+        try {
+          await dbOp('readwrite', (s) => s.put({
+            id: 'c-' + Date
